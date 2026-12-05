@@ -270,7 +270,7 @@ main:has(.gate){padding-bottom:calc(env(safe-area-inset-bottom) + 12px)}
 #f-alts .cell.action .ic{width:18px;height:18px}
 .open-info{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
 .open-info .text-btn{font-size:14px}
-.open-links{display:flex;gap:16px;flex:none}
+.row-card .row-main{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .open-body .note{margin-top:4px;font-size:13px}
 .row-main{flex:1;display:flex;align-items:center;gap:8px;min-width:0;min-height:50px;text-align:left}
 .row-main:active{opacity:.6}
@@ -595,7 +595,7 @@ function renderToday(){
     if(!isOpen){body+=`<div class="card row-card${complete?' complete':''}" data-ex="${ex.id}">${head}</div>`;continue}
     body+=`<section class="card row-card open${complete?' complete':''}" data-ex="${ex.id}">${head}<div class="open-body">
       <div class="alts" role="radiogroup" aria-label="Variation">${ex.alts?.length?[{id:null,name:ex.name},...ex.alts].map(a=>`<button class="alt${(a.id||null)===(alt||null)?' on':''}" role="radio" aria-checked="${(a.id||null)===(alt||null)}" data-a="pickalt" data-alt="${a.id||''}">${esc(a.name||'Untitled')}</button>`).join(''):''}<button class="alt add" data-a="altnew">${ic('plus')}${ex.alts?.length?'Add':'Add substitute'}</button></div>
-      <div class="open-info"><span>${target(ex)}${last?` · Last ${fmtShort(last.date)}`:''}</span><span class="open-links"><button class="text-btn" data-a="exedit">Edit</button><button class="text-btn" data-a="exhist">History</button></span></div>
+      <div class="open-info"><span>${target(ex)}${last?` · Last ${fmtShort(last.date)}`:''}</span><button class="text-btn" data-a="exhist">History</button></div>
       ${last?.note?`<div class="note">Last time: ${esc(last.note)}</div>`:''}
       ${ex.notes?`<div class="note">${esc(ex.notes)}</div>`:''}
       <div class="grid grid-head"><span>Set</span><span>${S.units}</span><span>Reps</span><span></span></div>
@@ -1057,6 +1057,21 @@ main.addEventListener('input',e=>{
   const db=$('[data-a=discard]');if(db)db.hidden=false;
 });
 
+// Holding an exercise name in Today opens its editor.
+let lpTimer=null,lpStart=null,lpFired=false,lpUntil=0;
+main.addEventListener('pointerdown',e=>{
+  const b=e.target.closest?.('.row-card .row-main');if(!b||tab!=='today')return;
+  const id=b.closest('[data-ex]').dataset.ex;lpStart=[e.clientX,e.clientY];clearTimeout(lpTimer);
+  lpTimer=setTimeout(()=>{lpTimer=null;lpFired=true;openExSheet(currentDay().id,id)},500);
+});
+const lpCancel=()=>{clearTimeout(lpTimer);lpTimer=null};
+main.addEventListener('pointermove',e=>{if(lpTimer&&Math.hypot(e.clientX-lpStart[0],e.clientY-lpStart[1])>10)lpCancel()});
+['pointercancel','scroll'].forEach(t=>main.addEventListener(t,lpCancel,true));
+document.addEventListener('pointerup',()=>{lpCancel();if(lpFired){lpFired=false;lpUntil=Date.now()+400}},true);
+main.addEventListener('contextmenu',e=>{if(e.target.closest?.('.row-card .row-main'))e.preventDefault()});
+// The release after a hold should not also expand or collapse the exercise.
+document.addEventListener('click',e=>{if(Date.now()<lpUntil){lpUntil=0;e.stopPropagation();e.preventDefault()}},true);
+
 // Charts: touch or hover shows the nearest point.
 main.addEventListener('pointermove',e=>{const c=e.target.closest?.('.chart');if(c)chartHover(c,e.clientX)});
 main.addEventListener('pointerdown',e=>{const c=e.target.closest?.('.chart');if(c)chartHover(c,e.clientX)});
@@ -1192,7 +1207,6 @@ document.addEventListener('click',async e=>{
       closeSheet();break;
     }
     case 'exopen':openExSheet(routeDay,rExId);return;
-    case 'exedit':openExSheet(currentDay().id,exId);return;
     case 'exadd':openExSheet(routeDay,null);return;
     case 'exup':case 'exdown':move(rDay.exercises,rEi,a==='exup'?-1:1);break;
     case 'exdel':{
