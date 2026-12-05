@@ -270,6 +270,7 @@ main:has(.gate){padding-bottom:calc(env(safe-area-inset-bottom) + 12px)}
 #f-alts .cell.action .ic{width:18px;height:18px}
 .open-info{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
 .open-info .text-btn{font-size:14px}
+.open-links{display:flex;gap:16px;flex:none}
 .open-body .note{margin-top:4px;font-size:13px}
 .row-main{flex:1;display:flex;align-items:center;gap:8px;min-width:0;min-height:50px;text-align:left}
 .row-main:active{opacity:.6}
@@ -458,7 +459,7 @@ const exDone=(dr,id)=>{const xs=dr?.ex[id]?.sets;return !!xs&&xs.every(s=>s.done
 function syncSession(){
   const dr=S.draft,day=dr&&findDay(dr.dayId);if(!day)return;
   // Each variation is its own entry, so sets done on the main lift and a substitute stay apart.
-  const entry=(ex,altId,v)=>{const alt=altOf(ex,altId)?altId:null;return {exId:ex.id,...(alt?{alt}:{}),name:exName(ex,alt),
+  const entry=(ex,altId,v)=>{if(altId&&!altOf(ex,altId))return {sets:[]};const alt=altId||null;return {exId:ex.id,...(alt?{alt}:{}),name:exName(ex,alt),
     sets:(v?.sets||[]).filter(s=>s.done).map(logSet).filter(s=>s.w||s.r),
     note:(v?.note||'').trim()}};
   const entries=day.exercises.flatMap(ex=>{const x=dr.ex[ex.id];if(!x)return [];
@@ -509,7 +510,10 @@ function ensureDraft(day){
     const x=S.draft.ex[ex.id]||(S.draft.ex[ex.id]={sets:[]});
     // Set count follows the routine, plus or minus any sets added or removed today.
     const n=Math.max(1,(ex.sets||1)+(x.extra||0));x.sets=x.sets.slice(0,n);while(x.sets.length<n)x.sets.push({w:'',r:'',done:false});
-    if(!('alt' in x)||(x.alt&&!altOf(ex,x.alt)))x.alt=defaultAlt(ex);
+    if(x.alt&&!altOf(ex,x.alt)){const m=x.vars?.['']||{sets:[],extra:0,note:''};Object.assign(x,{alt:null,sets:m.sets,extra:m.extra,note:m.note});if(x.vars)delete x.vars[''];
+      const k=Math.max(1,(ex.sets||1)+(x.extra||0));x.sets=x.sets.slice(0,k);while(x.sets.length<k)x.sets.push({w:'',r:'',done:false})}
+    if(!('alt' in x))x.alt=defaultAlt(ex);
+    if(x.vars)for(const k in x.vars)if(k&&!altOf(ex,k))delete x.vars[k];
   }
   return S.draft;
 }
@@ -591,7 +595,7 @@ function renderToday(){
     if(!isOpen){body+=`<div class="card row-card${complete?' complete':''}" data-ex="${ex.id}">${head}</div>`;continue}
     body+=`<section class="card row-card open${complete?' complete':''}" data-ex="${ex.id}">${head}<div class="open-body">
       <div class="alts" role="radiogroup" aria-label="Variation">${ex.alts?.length?[{id:null,name:ex.name},...ex.alts].map(a=>`<button class="alt${(a.id||null)===(alt||null)?' on':''}" role="radio" aria-checked="${(a.id||null)===(alt||null)}" data-a="pickalt" data-alt="${a.id||''}">${esc(a.name||'Untitled')}</button>`).join(''):''}<button class="alt add" data-a="altnew">${ic('plus')}${ex.alts?.length?'Add':'Add substitute'}</button></div>
-      <div class="open-info"><span>${target(ex)}${last?` · Last ${fmtShort(last.date)}`:''}</span><button class="text-btn" data-a="exhist">History</button></div>
+      <div class="open-info"><span>${target(ex)}${last?` · Last ${fmtShort(last.date)}`:''}</span><span class="open-links"><button class="text-btn" data-a="exedit">Edit</button><button class="text-btn" data-a="exhist">History</button></span></div>
       ${last?.note?`<div class="note">Last time: ${esc(last.note)}</div>`:''}
       ${ex.notes?`<div class="note">${esc(ex.notes)}</div>`:''}
       <div class="grid grid-head"><span>Set</span><span>${S.units}</span><span>Reps</span><span></span></div>
@@ -1188,6 +1192,7 @@ document.addEventListener('click',async e=>{
       closeSheet();break;
     }
     case 'exopen':openExSheet(routeDay,rExId);return;
+    case 'exedit':openExSheet(currentDay().id,exId);return;
     case 'exadd':openExSheet(routeDay,null);return;
     case 'exup':case 'exdown':move(rDay.exercises,rEi,a==='exup'?-1:1);break;
     case 'exdel':{
