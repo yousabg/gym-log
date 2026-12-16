@@ -353,6 +353,7 @@ function load(){
   for(const r of s.routines)for(const d of r.days)for(const ex of d.exercises)if(ex.repsMin===undefined){
     const n=String(ex.reps||'').match(/\d+/g)||[];ex.repsMin=+n[0]||'';ex.repsMax=+n[1]||'';delete ex.reps;
   }
+  shareAlts(s);
   return s;
 }
 function applyTheme(){
@@ -431,6 +432,26 @@ function nextDay(){
   return days[(i+1)%days.length];
 }
 function currentDay(){const days=aDays();return days.find(d=>d.id===viewDayId)||(S.draft&&days.find(d=>d.id===S.draft.dayId))||nextDay()}
+// Exercises with the same name share one substitute list (same ids), so a substitute added on one day shows on every day.
+// With src, that exercise's list wins (it was just edited); merge also keeps the others' extras (src was renamed into the group).
+const exKey=ex=>(ex.name||'').trim().toLowerCase();
+function shareAlts(s,src=null,merge=false){
+  const groups={};for(const r of s.routines)for(const d of r.days)for(const ex of d.exercises){const k=exKey(ex);if(k)(groups[k]=groups[k]||[]).push(ex)}
+  for(const [k,g] of Object.entries(groups)){
+    if(src&&k!==exKey(src))continue;
+    if(g.length<2)continue;
+    const list=[],byName={},remap={};
+    const add=a=>{const n=(a.name||'').trim().toLowerCase();if(!n)return;if(byName[n]){if(byName[n].id!==a.id)remap[a.id]=byName[n].id}else list.push(byName[n]={id:a.id,name:a.name.trim()})};
+    if(src){(src.alts||[]).forEach(add);if(merge)g.forEach(ex=>(ex.alts||[]).forEach(add))}
+    else g.forEach(ex=>(ex.alts||[]).forEach(add));
+    for(const ex of g)ex.alts=list.map(a=>({...a}));
+    if(!Object.keys(remap).length)continue;
+    const ids=new Set(g.map(ex=>ex.id));
+    for(const ses of s.sessions||[])for(const e of ses.entries)if(ids.has(e.exId)&&remap[e.alt])e.alt=remap[e.alt];
+    for(const id of ids){const x=s.draft?.ex?.[id];if(!x)continue;if(remap[x.alt])x.alt=remap[x.alt];
+      for(const [o,nw] of Object.entries(remap))if(x.vars?.[o]){if(!x.vars[nw])x.vars[nw]=x.vars[o];delete x.vars[o]}}
+  }
+}
 // History belongs to one exercise on one day, so Hack Squat on Lower A and on Lower B stay separate.
 // Each substitute (another machine or movement) keeps its own history too.
 const altOf=(ex,id)=>id?ex.alts?.find(a=>a.id===id)||null:null;
@@ -500,8 +521,9 @@ function switchAlt(exId,v){
   Object.assign(x,{alt:v,sets:nv.sets,extra:nv.extra,note:nv.note});ensureDraft(currentDay());return true;
 }
 // Saved form of a draft set; drops with no reps are left out.
-function logSet(s){const o={w:parseFloat(s.w)||0,r:parseInt(s.r)||0};
-  const d=(s.drops||[]).map(d=>({w:parseFloat(d.w)||0,r:parseInt(d.r)||0})).filter(d=>d.r);if(d.length)o.drops=d;return o}
+const num=v=>parseFloat(String(v).replace(',','.'))||0;
+function logSet(s){const o={w:num(s.w),r:num(s.r)};
+  const d=(s.drops||[]).map(d=>({w:num(d.w),r:num(d.r)})).filter(d=>d.r);if(d.length)o.drops=d;return o}
 const draftHasData=()=>S.draft&&Object.values(S.draft.ex).some(x=>[x,...Object.values(x.vars||{})].some(v=>v.sets.some(s=>s.done||s.w!==''||s.r!=='')));
 function ensureDraft(day){
   if(!S.draft||S.draft.dayId!==day.id)S.draft={dayId:day.id,started:new Date().toISOString(),ex:{}};
@@ -601,10 +623,10 @@ function renderToday(){
       <div class="grid grid-head"><span>Set</span><span>${S.units}</span><span>Reps</span><span></span></div>
       ${sets.map((s,i)=>`<div class="grid srow${s.done?' done':''}"><span class="snum">${i+1}</span>
           <input class="field" inputmode="decimal" data-f="w" data-i="${i}" value="${esc(s.w)}" placeholder="${esc(wHint(sets,i,last))}" aria-label="Set ${i+1} weight">
-          <input class="field" inputmode="numeric" data-f="r" data-i="${i}" value="${esc(s.r)}" placeholder="${esc(rHint(i,last,ex))}" aria-label="Set ${i+1} reps">
+          <input class="field" inputmode="decimal" data-f="r" data-i="${i}" value="${esc(s.r)}" placeholder="${esc(rHint(i,last,ex))}" aria-label="Set ${i+1} reps">
           <button class="check" data-a="done" data-i="${i}" aria-label="Complete set ${i+1}">${ic('check')}</button></div>${(s.drops||[]).map((d,j)=>`<div class="grid drow${s.done?' done':''}"><span class="snum dlabel">Drop</span>
           <input class="field" inputmode="decimal" data-f="w" data-i="${i}" data-d="${j}" value="${esc(d.w)}" placeholder="${esc(s.w||wHint(sets,i,last))}" aria-label="Set ${i+1} drop ${j+1} weight">
-          <input class="field" inputmode="numeric" data-f="r" data-i="${i}" data-d="${j}" value="${esc(d.r)}" placeholder="Reps" aria-label="Set ${i+1} drop ${j+1} reps">
+          <input class="field" inputmode="decimal" data-f="r" data-i="${i}" data-d="${j}" value="${esc(d.r)}" placeholder="Reps" aria-label="Set ${i+1} drop ${j+1} reps">
           <button class="check rm" data-a="rmdrop" data-i="${i}" data-d="${j}" aria-label="Remove drop">${ic('minus')}</button></div>`).join('')}`).join('')}
       <div class="ex-actions"><button class="text-btn" data-a="addset">${ic('plus')}Add set</button><button class="text-btn" data-a="adddrop">${ic('plus')}Add drop</button>${sets.length>1?`<button class="text-btn" data-a="rmset">${ic('minus')}Remove set</button>`:''}${x?.note||noteOpen===ex.id?'':`<button class="text-btn" data-a="addnote">${ic('plus')}Add note</button>`}</div>
       ${x?.note||noteOpen===ex.id?`<input class="note-field" data-note="1" value="${esc(x?.note)}" placeholder="Add a note" aria-label="Note">`:''}
@@ -1048,6 +1070,7 @@ async function importData(d){
 main.addEventListener('input',e=>{
   const t=e.target;if(!t.dataset.f&&!t.dataset.note)return;
   const x=ensureDraft(currentDay()).ex[t.closest('[data-ex]').dataset.ex];
+  if(t.dataset.f&&t.value.includes(',')){const p=t.selectionStart;t.value=t.value.replace(/,/g,'.');t.setSelectionRange(p,p)}
   if(t.dataset.note)x.note=t.value;else if(t.dataset.d)x.sets[+t.dataset.i].drops[+t.dataset.d][t.dataset.f]=t.value.trim();else x.sets[+t.dataset.i][t.dataset.f]=t.value.trim();
   if(t.dataset.f==='w'&&!t.dataset.d){
     const card=t.closest('[data-ex]'),last=lastFor(currentDay().exercises.find(e=>e.id===card.dataset.ex));
@@ -1135,7 +1158,7 @@ document.addEventListener('click',async e=>{
       const ex=currentDay().exercises.find(e=>e.id===exId);if(!ex)return;
       const name=await ask({title:'Add Substitute',msg:`Another exercise to do instead of ${exName(ex,null)}. It keeps its own history.`,ok:'Add',field:'Exercise name'});
       if(!name)return;
-      const al={id:uid(),name};(ex.alts=ex.alts||[]).push(al);switchAlt(exId,al.id);
+      const al={id:uid(),name};(ex.alts=ex.alts||[]).push(al);shareAlts(S,ex);switchAlt(exId,ex.alts.find(a=>a.name.trim().toLowerCase()===name.toLowerCase()).id);
       break;
     }
     case 'excheck':{
@@ -1224,8 +1247,9 @@ document.addEventListener('click',async e=>{
       const alts=[...document.querySelectorAll('.alt-input')].map(i=>({id:i.dataset.id||uid(),name:i.value.trim()})).filter(a=>a.name);
       const vals={name,sets:+$('#f-sets').textContent,repsMin:parseInt($('#f-rmin').value)||'',repsMax:parseInt($('#f-rmax').value)||'',notes:$('#f-notes').value.trim(),alts};
       if(vals.repsMin&&vals.repsMax&&vals.repsMax<vals.repsMin)[vals.repsMin,vals.repsMax]=[vals.repsMax,vals.repsMin];
-      const ex=d.exercises.find(x=>x.id===sheetCtx.exId);
-      if(ex)Object.assign(ex,vals);else d.exercises.push({id:uid(),...vals});
+      let ex=d.exercises.find(x=>x.id===sheetCtx.exId);const renamed=!ex||exKey(ex)!==exKey(vals);
+      if(ex)Object.assign(ex,vals);else d.exercises.push(ex={id:uid(),...vals});
+      shareAlts(S,ex,renamed);
       closeSheet();break;
     }
     case 'exdelete':{
