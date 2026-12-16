@@ -13,6 +13,23 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Gym Log</title>
 <script>try{const t=JSON.parse(localStorage.getItem('gymlog.v1')).theme;if(t&&t!=='system')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>
+// If the app fails to start, show what went wrong and a way out instead of a blank screen.
+function showCrash(msg){
+  if(document.getElementById('crash'))return;
+  const d=document.createElement('div');d.id='crash';
+  d.style.cssText='position:fixed;inset:0;z-index:99;background:#000;color:#f5f5f7;font:16px/1.4 -apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 40px) 24px 24px;display:flex;flex-direction:column;gap:14px';
+  d.innerHTML='<b style="font-size:22px">Gym Log could not start</b><div style="color:#8e8e93">Your workouts are saved in your account.</div><pre style="white-space:pre-wrap;font-size:12px;color:#ff6961;margin:0"></pre>'
+    +'<button id="cr1" style="padding:14px;border-radius:12px;border:0;background:#30d158;color:#000;font:600 17px -apple-system,system-ui">Try Again</button>'
+    +'<button id="cr2" style="padding:14px;border-radius:12px;border:0;background:#2c2c2e;color:#f5f5f7;font:600 17px -apple-system,system-ui">Reload From Account</button>';
+  d.querySelector('pre').textContent=msg;(document.body||document.documentElement).appendChild(d);
+  d.querySelector('#cr1').onclick=()=>location.reload();
+  // Clears this device's copy and cached files; signing in again loads everything from the account.
+  d.querySelector('#cr2').onclick=async()=>{try{localStorage.removeItem('gymlog.v1');const rs=await navigator.serviceWorker?.getRegistrations();for(const r of rs||[])await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.replace(location.pathname+'?r='+Date.now())};
+}
+addEventListener('error',e=>{if(e.message)showCrash(e.message+(e.lineno?' (line '+e.lineno+')':''))});
+addEventListener('load',()=>setTimeout(()=>{const m=document.querySelector('main');if(m&&!m.children.length)showCrash('The screen stayed empty.')},5000));
+</script>
 <style>
 :root{color-scheme:light dark;
   --bg:#f2f2f7;--card:#fff;--fill:#f2f2f7;--fill2:#e5e5ea;--text:#111113;--muted:#6e6e76;--faint:#aeaeb4;
