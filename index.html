@@ -434,7 +434,7 @@ function nextDay(){
 function currentDay(){const days=aDays();return days.find(d=>d.id===viewDayId)||(S.draft&&days.find(d=>d.id===S.draft.dayId))||nextDay()}
 // Exercises with the same name share one substitute list (same ids), so a substitute added on one day shows on every day.
 // With src, that exercise's list wins (it was just edited); merge also keeps the others' extras (src was renamed into the group).
-const exKey=ex=>(ex.name||'').trim().toLowerCase();
+function exKey(ex){return (ex.name||'').trim().toLowerCase()}
 function shareAlts(s,src=null,merge=false){
   const groups={};for(const r of s.routines)for(const d of r.days)for(const ex of d.exercises){const k=exKey(ex);if(k)(groups[k]=groups[k]||[]).push(ex)}
   for(const [k,g] of Object.entries(groups)){
