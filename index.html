@@ -287,7 +287,7 @@ main:has(.gate){padding-bottom:calc(env(safe-area-inset-bottom) + 12px)}
 #f-alts .cell.action .ic{width:18px;height:18px}
 .open-info{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
 .open-info .text-btn{font-size:14px}
-.row-card .row-main{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.row-card .row-main,.alt{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .open-body .note{margin-top:4px;font-size:13px}
 .row-main{flex:1;display:flex;align-items:center;gap:8px;min-width:0;min-height:50px;text-align:left}
 .row-main:active{opacity:.6}
@@ -423,14 +423,14 @@ window.onCloudUser=u=>{user=u;window.cloudState=u?'in':'out';render();if(u)pull(
 window.cloudState='loading';
 function toast(t){const el=$('#toast');el.innerHTML=ic('check')+esc(t);el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),1800)}
 function move(arr,i,d){const j=i+d;if(j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]]}
-function ask({title,msg='',ok='OK',cancel='Cancel',danger=false,field=null}){
+function ask({title,msg='',ok='OK',cancel='Cancel',danger=false,field=null,value=''}){
   return new Promise(res=>{
     const w=$('#alert');
-    w.innerHTML=`<div class="alert" role="alertdialog"><h3>${esc(title)}</h3>${msg?`<p>${esc(msg)}</p>`:'<p></p>'}${field!==null?`<input class="alert-field" placeholder="${esc(field)}" autocomplete="off" enterkeyhint="done">`:''}
+    w.innerHTML=`<div class="alert" role="alertdialog"><h3>${esc(title)}</h3>${msg?`<p>${esc(msg)}</p>`:'<p></p>'}${field!==null?`<input class="alert-field" placeholder="${esc(field)}" value="${esc(value)}" autocomplete="off" enterkeyhint="done">`:''}
       <div class="alert-btns">${cancel?`<button data-r="0">${esc(cancel)}</button>`:''}<button data-r="1" class="${danger?'danger':'strong'}">${esc(ok)}</button></div></div>`;
     w.hidden=false;const inp=w.querySelector('.alert-field');
     const done=ok=>{w.hidden=true;res(inp?ok&&inp.value.trim():ok)};
-    if(inp){inp.focus();inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();done(true)}}}
+    if(inp){inp.focus();inp.select();inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();done(true)}}}
     w.onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;done(b.dataset.r==='1')};
   });
 }
@@ -976,7 +976,7 @@ function render(){
 function sheetBar(title,left,right){
   return `<div class="sheet-bar"><button class="nav-btn" data-a="sheetclose">${esc(left)}</button><h3>${esc(title)}</h3>${right?`<button class="nav-btn strong" data-a="${right.a}">${esc(right.label)}</button>`:'<span></span>'}</div>`;
 }
-function openExSheet(dayId,exId){
+function openExSheet(dayId,exId,focusName=false){
   const day=findDay(dayId),ex=exId?day.exercises.find(x=>x.id===exId):null;
   sheetCtx={dayId,exId};
   openSheet(`${sheetBar(ex?'Edit Exercise':'New Exercise','Cancel',{label:ex?'Save':'Add',a:'exsave'})}
@@ -992,7 +992,7 @@ function openExSheet(dayId,exId){
     <div class="group" id="f-alts"><label class="frow"><span>Main</span><input id="f-main" value="${esc(ex?.mainName)}" placeholder="Same as name" autocomplete="off"></label>${(ex?.alts||[]).map(altRow).join('')}<button class="cell action" data-a="altadd">${ic('plus')}Add substitute</button></div>
     <p class="footnote">Give the workout a general name, like Leg Curl, then name each machine or movement here, like Seated Leg Curl and Prone Leg Curl. Pick one in Today. Each keeps its own history, and every day with this workout shares the list.</p>
     ${ex?`<div class="group" style="margin-top:28px"><button class="cell destructive" data-a="exdelete">Delete exercise</button></div>`:''}`);
-  if(!ex)setTimeout(()=>$('#f-name').focus(),320);
+  if(!ex||focusName)setTimeout(()=>{const f=$('#f-name');f.focus();if(ex)f.select()},320);
 }
 const altRow=a=>`<div class="frow alt-row"><input class="alt-input" data-id="${a?.id||''}" value="${esc(a?.name)}" placeholder="Substitute name" autocomplete="off"><button class="alt-rm" data-a="altrm" aria-label="Remove substitute">${ic('minus')}</button></div>`;
 function openDaySheet(dayId){
@@ -1111,15 +1111,26 @@ main.addEventListener('input',e=>{
 // Holding an exercise name in Today opens its editor.
 let lpTimer=null,lpStart=null,lpFired=false,lpUntil=0;
 main.addEventListener('pointerdown',e=>{
-  const b=e.target.closest?.('.row-card .row-main');if(!b||tab!=='today')return;
+  const b=e.target.closest?.('.row-card .row-main,.row-card .alt[data-a=pickalt]');if(!b||tab!=='today')return;
   const id=b.closest('[data-ex]').dataset.ex;lpStart=[e.clientX,e.clientY];clearTimeout(lpTimer);
-  lpTimer=setTimeout(()=>{lpTimer=null;lpFired=true;openExSheet(currentDay().id,id)},500);
+  const alt=b.classList.contains('alt')?b.dataset.alt||null:undefined;
+  lpTimer=setTimeout(()=>{lpTimer=null;lpFired=true;if(alt===undefined)openExSheet(currentDay().id,id,true);else renameVersion(id,alt)},500);
 });
 const lpCancel=()=>{clearTimeout(lpTimer);lpTimer=null};
 main.addEventListener('pointermove',e=>{if(lpTimer&&Math.hypot(e.clientX-lpStart[0],e.clientY-lpStart[1])>10)lpCancel()});
 ['pointercancel','scroll'].forEach(t=>main.addEventListener(t,lpCancel,true));
 document.addEventListener('pointerup',()=>{lpCancel();if(lpFired){lpFired=false;lpUntil=Date.now()+400}},true);
-main.addEventListener('contextmenu',e=>{if(e.target.closest?.('.row-card .row-main'))e.preventDefault()});
+main.addEventListener('contextmenu',e=>{if(e.target.closest?.('.row-card .row-main,.alt'))e.preventDefault()});
+// Holding a version button renames that version (the main one included) on every day with this workout.
+async function renameVersion(exId,altId){
+  const ex=currentDay().exercises.find(e=>e.id===exId);if(!ex)return;
+  const cur=exName(ex,altId);
+  const name=await ask({title:'Rename',ok:'Save',field:'Name',value:cur});
+  if(!name||name===cur)return;
+  if(altId)altOf(ex,altId).name=name;
+  else if(name.toLowerCase()===(ex.name||'').trim().toLowerCase())delete ex.mainName;else ex.mainName=name;
+  shareAlts(S,ex);syncSession();save();render();
+}
 // The release after a hold should not also expand or collapse the exercise.
 document.addEventListener('click',e=>{if(Date.now()<lpUntil){lpUntil=0;e.stopPropagation();e.preventDefault()}},true);
 
