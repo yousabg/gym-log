@@ -451,6 +451,7 @@ function nextDay(){
 function currentDay(){const days=aDays();return days.find(d=>d.id===viewDayId)||(S.draft&&days.find(d=>d.id===S.draft.dayId))||nextDay()}
 // Exercises with the same name share one substitute list (same ids), so a substitute added on one day shows on every day.
 // With src, that exercise's list wins (it was just edited); merge also keeps the others' extras (src was renamed into the group).
+function allEx(){return S.routines.flatMap(r=>r.days.flatMap(d=>d.exercises))}
 function exKey(ex){return (ex.name||'').trim().toLowerCase()}
 function shareAlts(s,src=null,merge=false){
   const groups={};for(const r of s.routines)for(const d of r.days)for(const ex of d.exercises){const k=exKey(ex);if(k)(groups[k]=groups[k]||[]).push(ex)}
@@ -461,7 +462,8 @@ function shareAlts(s,src=null,merge=false){
     const add=a=>{const n=(a.name||'').trim().toLowerCase();if(!n)return;if(byName[n]){if(byName[n].id!==a.id)remap[a.id]=byName[n].id}else list.push(byName[n]={id:a.id,name:a.name.trim()})};
     if(src){(src.alts||[]).forEach(add);if(merge)g.forEach(ex=>(ex.alts||[]).forEach(add))}
     else g.forEach(ex=>(ex.alts||[]).forEach(add));
-    for(const ex of g)ex.alts=list.map(a=>({...a}));
+    const mn=src?src.mainName:g.find(e=>e.mainName)?.mainName;
+    for(const ex of g){ex.alts=list.map(a=>({...a}));if(mn)ex.mainName=mn;else delete ex.mainName}
     if(!Object.keys(remap).length)continue;
     const ids=new Set(g.map(ex=>ex.id));
     for(const ses of s.sessions||[])for(const e of ses.entries)if(ids.has(e.exId)&&remap[e.alt])e.alt=remap[e.alt];
@@ -472,7 +474,8 @@ function shareAlts(s,src=null,merge=false){
 // History belongs to one exercise on one day, so Hack Squat on Lower A and on Lower B stay separate.
 // Each substitute (another machine or movement) keeps its own history too.
 const altOf=(ex,id)=>id?ex.alts?.find(a=>a.id===id)||null:null;
-const exName=(ex,alt)=>altOf(ex,alt)?.name||ex.name||'Untitled';
+// ex.name is the workout (Leg Curl); ex.mainName names its main version (Seated Leg Curl), alts are the other versions.
+const exName=(ex,alt)=>altOf(ex,alt)?.name||ex.mainName||ex.name||'Untitled';
 // Default to whatever was used last time for this exercise.
 function defaultAlt(ex){
   if(!ex.alts?.length)return null;
@@ -635,12 +638,12 @@ function renderToday(){
     const isOpen=openEx===ex.id;
     const today=sets.filter(s=>s.done).map(logSet);
     const sub=done?`Today: ${summarize(today)}`:last?`Last: ${summarize(last.sets)}`:target(ex);
-    const alt=curAlt(ex);
+    const alt=curAlt(ex),ver=ex.alts?.length||ex.mainName?exName(ex,alt):'';
     const head=`<div class="row-head">${statusBtn(ex,done,sets.length)}
-      <button class="row-main" data-a="toggleex" aria-expanded="${isOpen}"><span class="cell-main"><span class="row-title">${esc(exName(ex,alt))}</span><span class="row-sub">${esc(sub)}</span></span>${ic(isOpen?'up':'down','chev')}</button></div>`;
+      <button class="row-main" data-a="toggleex" aria-expanded="${isOpen}"><span class="cell-main"><span class="row-title">${esc(ex.name||'Untitled')}</span><span class="row-sub">${esc(ver&&ver!==ex.name?`${ver} · ${sub}`:sub)}</span></span>${ic(isOpen?'up':'down','chev')}</button></div>`;
     if(!isOpen){body+=`<div class="card row-card${complete?' complete':''}" data-ex="${ex.id}">${head}</div>`;continue}
     body+=`<section class="card row-card open${complete?' complete':''}" data-ex="${ex.id}">${head}<div class="open-body">
-      <div class="alts" role="radiogroup" aria-label="Variation">${ex.alts?.length?[{id:null,name:ex.name},...ex.alts].map(a=>`<button class="alt${(a.id||null)===(alt||null)?' on':''}" role="radio" aria-checked="${(a.id||null)===(alt||null)}" data-a="pickalt" data-alt="${a.id||''}">${esc(a.name||'Untitled')}</button>`).join(''):''}<button class="alt add" data-a="altnew">${ic('plus')}${ex.alts?.length?'Add':'Add substitute'}</button></div>
+      <div class="alts" role="radiogroup" aria-label="Variation">${ex.alts?.length?[{id:null,name:exName(ex,null)},...ex.alts].map(a=>`<button class="alt${(a.id||null)===(alt||null)?' on':''}" role="radio" aria-checked="${(a.id||null)===(alt||null)}" data-a="pickalt" data-alt="${a.id||''}">${esc(a.name||'Untitled')}</button>`).join(''):''}<button class="alt add" data-a="altnew">${ic('plus')}${ex.alts?.length?'Add':'Add substitute'}</button></div>
       <div class="open-info"><span>${target(ex)}${last?` · Last ${fmtShort(last.date)}`:''}</span><button class="text-btn" data-a="exhist">History</button></div>
       ${last?.note?`<div class="note">Last time: ${esc(last.note)}</div>`:''}
       ${ex.notes?`<div class="note">${esc(ex.notes)}</div>`:''}
@@ -702,7 +705,7 @@ function renderDay(day,r){
   const exs=day.exercises;
   const body=`<div class="section-title">Exercises</div><div class="group">${exs.map((ex,i)=>`<div class="cell" data-exid="${ex.id}"${editing?'':' data-a="exopen" role="button"'}>
       ${editing?`<button class="mini danger" data-a="exdel" aria-label="Delete">${ic('trash')}</button>`:''}
-      <div class="cell-main"><div class="cell-title">${esc(ex.name||'Untitled')}</div><div class="cell-sub">${target(ex)}${ex.alts?.length?` · or ${esc(ex.alts.map(a=>a.name).join(', '))}`:''}</div></div>
+      <div class="cell-main"><div class="cell-title">${esc(ex.name||'Untitled')}</div><div class="cell-sub">${target(ex)}${ex.alts?.length?` · ${esc([exName(ex,null),...ex.alts.map(a=>a.name)].join(', '))}`:''}</div></div>
       ${editing?`<button class="mini" data-a="exup"${i?'':' disabled'} aria-label="Move up">${ic('up')}</button><button class="mini" data-a="exdown"${i<exs.length-1?'':' disabled'} aria-label="Move down">${ic('down')}</button>`:ic('chev','chev')}
     </div>`).join('')}
     <button class="cell action" data-a="exadd">${ic('plus')}Add exercise</button></div>
@@ -730,10 +733,11 @@ const round1=v=>Math.round(v*10)/10;
 // Progress only counts workouts from the chosen start date; older ones stay in the Workouts list.
 const statSessions=()=>S.sessions.filter(s=>!S.statsFrom||s.date>=S.statsFrom).sort((a,b)=>a.date.localeCompare(b.date));
 function liftSeries(){
-  const m=new Map();
+  const m=new Map(),byId=new Map(allEx().map(x=>[x.id,x]));
   for(const s of statSessions())for(const e of s.entries){
     const sets=e.sets.filter(x=>x.r>0);if(!sets.length)continue;
-    const best=sets.reduce((b,x)=>e1rm(x)>e1rm(b)?x:b),k=e.name.trim();
+    const ex=byId.get(e.exId),cur=ex&&(!e.alt||altOf(ex,e.alt))?exName(ex,e.alt):e.name;
+    const best=sets.reduce((b,x)=>e1rm(x)>e1rm(b)?x:b),k=cur.trim();
     if(!m.has(k))m.set(k,[]);
     m.get(k).push({date:s.date,v:round1(e1rm(best)),best,bw:sets.every(x=>!x.w)});
   }
@@ -984,9 +988,9 @@ function openExSheet(dayId,exId){
       <label class="frow"><span>Notes</span><input id="f-notes" value="${esc(ex?.notes)}" placeholder="Optional"></label>
     </div>
     <p class="footnote">Leave Reps to empty for a fixed rep count.</p>
-    <div class="section-title">Substitutes</div>
-    <div class="group" id="f-alts">${(ex?.alts||[]).map(altRow).join('')}<button class="cell action" data-a="altadd">${ic('plus')}Add substitute</button></div>
-    <p class="footnote">Another machine or movement you can do instead, like Dumbbell Fly for Machine Chest Fly. Pick it in Today. Each one keeps its own history.</p>
+    <div class="section-title">Versions</div>
+    <div class="group" id="f-alts"><label class="frow"><span>Main</span><input id="f-main" value="${esc(ex?.mainName)}" placeholder="Same as name" autocomplete="off"></label>${(ex?.alts||[]).map(altRow).join('')}<button class="cell action" data-a="altadd">${ic('plus')}Add substitute</button></div>
+    <p class="footnote">Give the workout a general name, like Leg Curl, then name each machine or movement here, like Seated Leg Curl and Prone Leg Curl. Pick one in Today. Each keeps its own history, and every day with this workout shares the list.</p>
     ${ex?`<div class="group" style="margin-top:28px"><button class="cell destructive" data-a="exdelete">Delete exercise</button></div>`:''}`);
   if(!ex)setTimeout(()=>$('#f-name').focus(),320);
 }
@@ -1270,11 +1274,17 @@ document.addEventListener('click',async e=>{
       if(!name){$('#f-name').focus();return}
       const d=findDay(sheetCtx.dayId);
       const alts=[...document.querySelectorAll('.alt-input')].map(i=>({id:i.dataset.id||uid(),name:i.value.trim()})).filter(a=>a.name);
-      const vals={name,sets:+$('#f-sets').textContent,repsMin:parseInt($('#f-rmin').value)||'',repsMax:parseInt($('#f-rmax').value)||'',notes:$('#f-notes').value.trim(),alts};
+      const mainName=$('#f-main').value.trim();
+      const vals={name,mainName,sets:+$('#f-sets').textContent,repsMin:parseInt($('#f-rmin').value)||'',repsMax:parseInt($('#f-rmax').value)||'',notes:$('#f-notes').value.trim(),alts};
       if(vals.repsMin&&vals.repsMax&&vals.repsMax<vals.repsMin)[vals.repsMin,vals.repsMax]=[vals.repsMax,vals.repsMin];
-      let ex=d.exercises.find(x=>x.id===sheetCtx.exId);const renamed=!ex||exKey(ex)!==exKey(vals);
-      if(ex)Object.assign(ex,vals);else d.exercises.push(ex={id:uid(),...vals});
-      shareAlts(S,ex,renamed);
+      if(!vals.mainName||vals.mainName.toLowerCase()===name.toLowerCase())delete vals.mainName;
+      let ex=d.exercises.find(x=>x.id===sheetCtx.exId);
+      // The same workout on other days follows a rename, so they stay linked.
+      const same=ex?allEx().filter(o=>o!==ex&&exKey(o)===exKey(ex)):[];
+      const joins=allEx().some(o=>o!==ex&&!same.includes(o)&&exKey(o)===exKey(vals));
+      if(ex){Object.assign(ex,vals);if(!vals.mainName)delete ex.mainName}else d.exercises.push(ex={id:uid(),...vals});
+      for(const o of same){o.name=name;o.alts=ex.alts.map(a=>({...a}));if(ex.mainName)o.mainName=ex.mainName;else delete o.mainName}
+      shareAlts(S,ex,joins);
       closeSheet();break;
     }
     case 'exdelete':{
