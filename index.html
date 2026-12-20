@@ -7,12 +7,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Gym Log">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f3fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0d1a" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Gym Log</title>
-<script>try{const t=JSON.parse(localStorage.getItem('gymlog.v1')).theme;if(t&&t!=='system')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const d=JSON.parse(localStorage.getItem('gymlog.v1'));if(d.theme&&d.theme!=='system')document.documentElement.dataset.theme=d.theme;if(d.color)document.documentElement.dataset.color=d.color}catch(e){}</script>
 <script>
 // If the app fails to start, show what went wrong and a way out instead of a blank screen.
 function showCrash(msg){
@@ -32,20 +32,25 @@ addEventListener('load',()=>setTimeout(()=>{const m=document.querySelector('main
 </script>
 <style>
 :root{color-scheme:light dark;
-  --bg:#f2f2f7;--card:#fff;--fill:rgba(118,118,128,.12);--fill2:rgba(118,118,128,.2);--text:#000;--muted:#6c6c70;--faint:#aeaeb2;
-  --sep:rgba(60,60,67,.2);--accent:#1f9d4c;--accent-soft:rgba(52,199,89,.16);--on-accent:#fff;
-  --danger:#e5352b;--bar:rgba(255,255,255,.84);--scrim:rgba(0,0,0,.3);--shadow:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.04);
-  --bar-shadow:0 10px 30px rgba(0,0,0,.12),0 1px 3px rgba(0,0,0,.06);
+  --bg:#f3f3fa;--bg2:#fff;--card:rgba(255,255,255,.78);--card-solid:#fff;--line:rgba(30,32,80,.07);--fill:rgba(30,32,80,.06);--fill2:rgba(30,32,80,.11);
+  --text:#12142b;--muted:#696c8c;--faint:#a5a7c0;--sep:rgba(30,32,80,.09);--danger:#e0263f;--bar:rgba(255,255,255,.86);--scrim:rgba(18,20,43,.35);--shadow:0 1px 2px rgba(18,20,43,.04),0 6px 20px rgba(18,20,43,.05);--bar-shadow:0 12px 30px rgba(18,20,43,.14);
+  --accent:var(--acc-l);--glow-o:.28;
+  --g1:#ff6a3d;--g2:#ff2d75;--g3:#5b4bff;--acc-d:#ff8a63;--acc-l:#e5482b;--on-grad:#fff;
+  --grad:linear-gradient(135deg,var(--g1),var(--g2));--accent-soft:color-mix(in srgb,var(--g1) 18%,transparent);--on-accent:var(--on-grad);
   --round:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;--ease:cubic-bezier(.32,.72,0,1)}
+:root[data-color=ocean]{--g1:#22d3ee;--g2:#3b6cf6;--g3:#8b5cf6;--acc-d:#55d6f2;--acc-l:#1b6fd8}
+:root[data-color=lime]{--g1:#b5f23d;--g2:#22c55e;--g3:#14b8a6;--acc-d:#b5f23d;--acc-l:#2c9a3f;--on-grad:#0b1a05}
+:root[data-color=violet]{--g1:#c084fc;--g2:#ec4899;--g3:#3b82f6;--acc-d:#cfa2ff;--acc-l:#8a3fd6}
+:root[data-color=gold]{--g1:#fcc23c;--g2:#f97316;--g3:#ef4444;--acc-d:#fcc23c;--acc-l:#c06a08;--on-grad:#1f1200}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark;
-  --bg:#000;--card:#1c1c1e;--fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.36);--text:#fff;--muted:#8e8e93;--faint:#5a5a5f;
-  --sep:rgba(84,84,88,.6);--accent:#30d158;--accent-soft:rgba(48,209,88,.18);--on-accent:#00210a;
-  --danger:#ff453a;--bar:rgba(30,30,32,.84);--scrim:rgba(0,0,0,.55);--shadow:none;--bar-shadow:0 10px 30px rgba(0,0,0,.5)}
+  --bg:#0b0d1a;--bg2:#14172b;--card:rgba(255,255,255,.065);--card-solid:#171a2e;--line:rgba(255,255,255,.1);--fill:rgba(255,255,255,.08);--fill2:rgba(255,255,255,.14);
+  --text:#fff;--muted:#a3a6c6;--faint:#6c7096;--sep:rgba(255,255,255,.09);--danger:#ff5a6e;--bar:rgba(22,24,44,.82);--scrim:rgba(4,5,14,.6);--shadow:none;--bar-shadow:0 12px 34px rgba(0,0,0,.5);
+  --accent:var(--acc-d);--glow-o:.55}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
-  --bg:#000;--card:#1c1c1e;--fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.36);--text:#fff;--muted:#8e8e93;--faint:#5a5a5f;
-  --sep:rgba(84,84,88,.6);--accent:#30d158;--accent-soft:rgba(48,209,88,.18);--on-accent:#00210a;
-  --danger:#ff453a;--bar:rgba(30,30,32,.84);--scrim:rgba(0,0,0,.55);--shadow:none;--bar-shadow:0 10px 30px rgba(0,0,0,.5)}}
+  --bg:#0b0d1a;--bg2:#14172b;--card:rgba(255,255,255,.065);--card-solid:#171a2e;--line:rgba(255,255,255,.1);--fill:rgba(255,255,255,.08);--fill2:rgba(255,255,255,.14);
+  --text:#fff;--muted:#a3a6c6;--faint:#6c7096;--sep:rgba(255,255,255,.09);--danger:#ff5a6e;--bar:rgba(22,24,44,.82);--scrim:rgba(4,5,14,.6);--shadow:none;--bar-shadow:0 12px 34px rgba(0,0,0,.5);
+  --accent:var(--acc-d);--glow-o:.55}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{overscroll-behavior-y:none}
 html,body{margin:0;background:var(--bg);color:var(--text);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -318,9 +323,75 @@ main:has(.gate){padding-bottom:calc(env(safe-area-inset-bottom) + 12px)}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 130px);transform:translate(-50%,10px);display:flex;align-items:center;gap:8px;background:var(--text);color:var(--bg);padding:11px 18px;border-radius:999px;font-size:15px;font-weight:600;opacity:0;transition:all .25s;pointer-events:none;z-index:30;white-space:nowrap}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .toast .ic{width:18px;height:18px}
+/* ===== Glow look: navy, gradient glow, glass cards. Colors come from the theme tokens above. ===== */
+.glow{position:fixed;inset:0 0 auto;height:520px;pointer-events:none;z-index:0;overflow:hidden;opacity:var(--glow-o)}
+.glow::before,.glow::after{content:"";position:absolute;border-radius:50%}
+.glow::before{width:440px;height:440px;top:-250px;right:-170px;background:radial-gradient(circle,var(--g1) 0,var(--g2) 38%,transparent 70%)}
+.glow::after{width:400px;height:400px;top:-170px;left:-220px;background:radial-gradient(circle,var(--g3) 0,transparent 68%)}
+main{position:relative;z-index:1}
+.eyebrow{font:700 13px var(--round);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:6px 0 2px}
+h1.large{font:800 38px/1.1 var(--round);letter-spacing:-.01em}
+.sub{color:var(--muted)}
+.card,.group,.stat{background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+.card{border-radius:24px}.group{border-radius:22px}.stat{border-radius:20px}
+.row-card{border-radius:22px}
+.btn{background:var(--card);border:1px solid var(--line);color:var(--accent)}
+.btn.primary{background:var(--grad);border:0;color:var(--on-grad);box-shadow:0 8px 24px color-mix(in srgb,var(--g2) 35%,transparent)}
+.chip{background:var(--card);border:1px solid var(--line);box-shadow:none;color:var(--text)}
+.chip.on{background:var(--grad);border-color:transparent;color:var(--on-grad)}
+.alt{background:var(--fill)}
+.alt.on{background:var(--grad);color:var(--on-grad)}
+.alt.add{background:none}
+/* hero stats on Today */
+.hero{display:flex;margin-top:18px;padding:16px 4px 14px;border-radius:26px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);flex-wrap:wrap}
+.hero-stat{flex:1;text-align:center;min-width:0}
+.hero-stat+.hero-stat{border-left:1px solid var(--sep)}
+.hero-stat small{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.hero-stat b{display:block;font:800 25px/1.2 var(--round);font-variant-numeric:tabular-nums;margin-top:2px}
+.hero .progress-track{flex-basis:100%;margin:14px 14px 0;height:6px;background:var(--fill)}
+.progress-fill{background:var(--grad)}
+.chips{margin-top:14px}
+/* set rows */
+.field{background:var(--fill);border-radius:14px}
+.check{border-radius:14px;background:var(--fill);color:var(--faint)}
+.srow.done,.drow.done{background:none}
+.srow.done .field,.drow.done .field{background:var(--accent-soft)}
+.srow.done .check{background:var(--grad);color:var(--on-grad);box-shadow:0 6px 16px color-mix(in srgb,var(--g2) 35%,transparent)}
+.srow.done .snum{color:var(--accent)}
+.field:focus,.note-field:focus{box-shadow:inset 0 0 0 2px var(--accent)}
+.status{border-color:var(--fill2)}
+.status.part{border-color:var(--accent);color:var(--accent)}
+.status.full{background:var(--grad);border-color:transparent;color:var(--on-grad)}
+.row-ver{color:var(--accent);font-weight:600;margin-right:6px}
+/* tab bar: floating glass pill, gradient on the active tab */
+.tabbar{background:var(--bar);border:1px solid var(--line);border-radius:34px;padding:5px}
+.tabbar button{height:52px;border-radius:26px;color:var(--muted)}
+.tabbar button.on{background:var(--grad);color:var(--on-grad);box-shadow:0 6px 18px color-mix(in srgb,var(--g2) 35%,transparent)}
+/* sheets and alerts */
+.sheet{background:var(--bg)}
+.sheet-bar{background:var(--bg)}
+.sheet .group{background:var(--card-solid)}
+.alert{background:var(--bar)}
+.seg{background:var(--fill)}
+.seg button.on{background:var(--fill2);color:var(--text);box-shadow:none}
+:root[data-theme=dark] .seg button.on{background:rgba(255,255,255,.18)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button.on{background:rgba(255,255,255,.18)}}
+.badge,.active-banner,.tip,.empty-icon,.gate-feat-ic{background:var(--accent-soft);color:var(--accent)}
+.tip-icon{background:var(--grad);color:var(--on-grad)}
+/* charts */
+.chart .bar{fill:url(#gbar)}
+.chart .line{stroke:var(--accent)}
+.chart .dot,.chart .hl{stroke:var(--card-solid)}
+.pct{color:var(--accent)}
+/* color theme picker */
+.swatches{display:flex;gap:12px;margin-left:auto}
+.swatch{width:30px;height:30px;border-radius:50%;position:relative}
+.swatch.on::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--text)}
 </style>
 </head>
 <body>
+<div class="glow" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gbar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--g1)"/><stop offset="1" style="stop-color:var(--g2)"/></linearGradient></defs></svg>
 <main id="main"></main>
 <nav class="tabbar" id="tabbar"></nav>
 <div class="sheet-wrap" id="sheet"><div class="sheet" id="sheetBody"></div></div>
@@ -341,7 +412,7 @@ const setTxt=s=>s.w?`${s.w} × ${s.r||0}`:plural(s.r,'rep');
 const noteLine=n=>n?`<div class="last-note">${esc(n)}</div>`:'';
 const dropNum=d=>d.w?`${d.w} × ${d.r||0}`:plural(d.r,'rep');
 // A set with its drops, e.g. "145 × 6, drop 125 × 3".
-const setFull=s=>setTxt(s)+(s.drops?.length?`, drop ${s.drops.map(dropNum).join(', ')}`:'');
+const setFull=s=>setTxt(s)+(s.drops?.length?` (drop ${s.drops.map(dropNum).join(', ')})`:'');
 const chips=sets=>`<div class="set-chips">${sets.map(s=>`<span class="set-chip">${setFull(s)}</span>`).join('')}</div>`;
 const blankSets=n=>Array.from({length:Math.max(1,n||1)},()=>({w:'',r:'',done:false}));
 function fmtReps(ex){
@@ -390,8 +461,9 @@ function load(){
 function applyTheme(){
   const t=S.theme||'system',r=document.documentElement;
   if(t==='system')delete r.dataset.theme;else r.dataset.theme=t;
+  if(S.color&&S.color!=='sunset')r.dataset.color=S.color;else delete r.dataset.color;
   const dark=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
-  document.querySelectorAll('meta[name=theme-color]').forEach(m=>{m.content=dark?'#000000':'#f2f2f7';m.removeAttribute('media')});
+  document.querySelectorAll('meta[name=theme-color]').forEach(m=>{m.content=dark?'#0b0d1a':'#f3f3fa';m.removeAttribute('media')});
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
 // Only real changes bump the timestamp, so taps that just navigate never overwrite newer cloud data.
@@ -595,10 +667,10 @@ function applyTemplate(){
 }
 
 /* ---------- screens ---------- */
-function frame({back,action,title,sub,body}){
+function frame({back,action,eyebrow,title,sub,body}){
   const left=back?`<button class="nav-btn" data-a="back">${ic('back')}${esc(back)}</button>`:'';
   const right=action?`<button class="nav-btn${action.cls?' '+action.cls:''}" data-a="${action.a}"${action.hidden?' hidden':''}>${esc(action.label)}</button>`:'';
-  return `<div class="topbar">${left}${right}</div><h1 class="large">${esc(title)}</h1>${sub?`<p class="sub">${sub}</p>`:''}${movedBanner()}${body}`;
+  return `<div class="topbar">${left}${right}</div>${eyebrow?`<div class="eyebrow">${esc(eyebrow)}</div>`:''}<h1 class="large">${esc(title)}</h1>${sub?`<p class="sub">${sub}</p>`:''}${movedBanner()}${body}`;
 }
 function empty(icon,title,text,buttons){
   return `<div class="empty"><div class="empty-icon">${ic(icon)}</div><h2>${esc(title)}</h2><p>${esc(text)}</p>
@@ -621,11 +693,24 @@ function summarize(sets){
   if(!sets.length)return '';
   const f=sets[0];
   if(sets.every(s=>s.w===f.w&&s.r===f.r&&!s.drops?.length))return f.w?`${sets.length} × ${f.r} at ${f.w} ${S.units}`:`${sets.length} × ${f.r}`;
-  return sets.map(setFull).join(' · ');
+  return sets.map(setFull).join(', ');
 }
 const scrollToEx=id=>()=>main.querySelector(`[data-ex="${id}"]`)?.scrollIntoView({behavior:'smooth',block:'nearest'});
 
 const statusBtn=(ex,done,n)=>`<button class="status${done===n?' full':done?' part':''}" data-a="excheck" aria-label="${done===n?'Uncheck':'Check off'} ${esc(ex.name)}">${done===n?ic('check'):done?`${done}/${n}`:''}</button>`;
+// Today's big numbers: time, exercises done and volume during a workout; otherwise what the day holds.
+function heroStats(day,dr){
+  const n=day.exercises.length,st=(l,v)=>`<div class="hero-stat"><small>${l}</small><b>${v}</b></div>`;
+  if(dr){
+    const done=day.exercises.filter(ex=>exDone(dr,ex.id)).length;
+    const ses=S.sessions.find(s=>s.id===dr.sessionId);
+    const vol=Math.round((ses?.entries||[]).reduce((t,e)=>t+e.sets.reduce((a,x)=>a+x.w*x.r+(x.drops||[]).reduce((b,d)=>b+d.w*d.r,0),0),0));
+    return `<div class="hero">${st('Time',`${ses?.duration||minsSince(dr.started)} min`)}${st('Done',`${done}/${n}`)}${st(`Volume, ${S.units}`,vol.toLocaleString())}
+      <div class="progress-track"><div class="progress-fill" style="width:${n?done/n*100:0}%"></div></div></div>`;
+  }
+  const last=sortedSessions().find(s=>s.dayId===day.id);
+  return `<div class="hero">${st('Exercises',n)}${st('Sets',day.exercises.reduce((t,e)=>t+(e.sets||0),0))}${st('Last done',last?fmtShort(last.date):'New')}</div>`;
+}
 function renderToday(){
   if(!aDays().length){
     const r=active();
@@ -636,12 +721,9 @@ function renderToday(){
   }
   const day=currentDay(),nx=nextDay();
   const dr=S.draft&&S.draft.dayId===day.id?ensureDraft(day):null;
-  let body=`<div class="chips">${aDays().map(d=>`<button class="chip${d.id===day.id?' on':''}" data-a="pickday" data-id="${d.id}">${d.id===nx.id?'<span class="dot"></span>':''}${esc(d.name)}</button>`).join('')}</div>`;
-  if(dr){
-    const n=day.exercises.length,done=day.exercises.filter(ex=>exDone(dr,ex.id)).length;
-    body+=`<div class="progress"><div class="progress-track"><div class="progress-fill" style="width:${n?done/n*100:0}%"></div></div>
-      <div class="progress-label">${done} of ${plural(n,'exercise')} done</div></div>`;
-  }else if(!S.tipSeen&&day.exercises.length){
+  let body=`<div class="chips">${aDays().map(d=>`<button class="chip${d.id===day.id?' on':''}" data-a="pickday" data-id="${d.id}">${esc(d.name)}</button>`).join('')}</div>`;
+  body=heroStats(day,dr)+body;
+  if(!dr&&!S.tipSeen&&day.exercises.length){
     body+=`<div class="tip"><div class="tip-icon">${ic('check')}</div><div class="tip-text"><b>Quick logging</b><br>Tap the circle to check off an exercise with last time's numbers, or tap the name to change them. Everything saves as you go.</div>
       <button class="text-btn" data-a="tipok">Got it</button></div>`;
   }
@@ -656,11 +738,11 @@ function renderToday(){
     const sub=done?`Today: ${summarize(today)}`:last?`Last: ${summarize(last.sets)}`:target(ex);
     const alt=curAlt(ex),ver=ex.alts?.length||ex.mainName?exName(ex,alt):'';
     const head=`<div class="row-head">${statusBtn(ex,done,sets.length)}
-      <button class="row-main" data-a="toggleex" aria-expanded="${isOpen}"><span class="cell-main"><span class="row-title">${esc(ex.name||'Untitled')}</span><span class="row-sub">${esc(ver&&ver!==ex.name?`${ver} · ${sub}`:sub)}</span></span>${ic(isOpen?'up':'down','chev')}</button></div>`;
+      <button class="row-main" data-a="toggleex" aria-expanded="${isOpen}"><span class="cell-main"><span class="row-title">${esc(ex.name||'Untitled')}</span><span class="row-sub">${ver&&ver!==ex.name?`<span class="row-ver">${esc(ver)}</span>`:''}${esc(sub)}</span></span>${ic(isOpen?'up':'down','chev')}</button></div>`;
     if(!isOpen){body+=`<div class="card row-card${complete?' complete':''}" data-ex="${ex.id}">${head}</div>`;continue}
     body+=`<section class="card row-card open${complete?' complete':''}${justOpened===ex.id?' opening':''}" data-ex="${ex.id}">${head}<div class="open-body">
       <div class="alts" role="radiogroup" aria-label="Variation">${ex.alts?.length?[{id:null,name:exName(ex,null)},...ex.alts].map(a=>`<button class="alt${(a.id||null)===(alt||null)?' on':''}" role="radio" aria-checked="${(a.id||null)===(alt||null)}" data-a="pickalt" data-alt="${a.id||''}">${esc(a.name||'Untitled')}</button>`).join(''):''}<button class="alt add" data-a="altnew">${ic('plus')}${ex.alts?.length?'Add':'Add substitute'}</button></div>
-      <div class="open-info"><span>${target(ex)}${last?` · Last ${fmtShort(last.date)}`:''}</span><button class="text-btn" data-a="exhist">History</button></div>
+      <div class="open-info"><span>${target(ex)}${last?`, last ${fmtShort(last.date)}`:''}</span><button class="text-btn" data-a="exhist">History</button></div>
       ${last?.note?`<div class="note">Last time: ${esc(last.note)}</div>`:''}
       ${ex.notes?`<div class="note">${esc(ex.notes)}</div>`:''}
       <div class="grid grid-head"><span>Set</span><span>${S.units}</span><span>Reps</span><span></span></div>
@@ -675,7 +757,8 @@ function renderToday(){
       ${x?.note||noteOpen===ex.id?`<input class="note-field" data-note="1" value="${esc(x?.note)}" placeholder="Add a note" aria-label="Note">`:''}
     </div></section>`;
   }
-  return frame({title:day.name,sub:`${esc(active().name)} · ${dr?`${dr.summaryShown?'Completed':'In progress'}, ${plural(minsSince(dr.started),'minute')}`:fmtDate(new Date())}`,action:{label:'Discard',a:'discard',cls:'danger',hidden:!dr},body});
+  const state=dr?(dr.summaryShown?'Completed':'In progress'):day.id===nx.id?'Up next':fmtDate(new Date());
+  return frame({eyebrow:`${active().name}, ${state}`,title:day.name,action:{label:'Discard',a:'discard',cls:'danger',hidden:!dr},body});
 }
 
 const editAction=()=>({label:editing?'Done':'Edit',a:'toggleedit',cls:editing?'strong':''});
@@ -721,7 +804,7 @@ function renderDay(day,r){
   const exs=day.exercises;
   const body=`<div class="section-title">Exercises</div><div class="group">${exs.map((ex,i)=>`<div class="cell" data-exid="${ex.id}"${editing?'':' data-a="exopen" role="button"'}>
       ${editing?`<button class="mini danger" data-a="exdel" aria-label="Delete">${ic('trash')}</button>`:''}
-      <div class="cell-main"><div class="cell-title">${esc(ex.name||'Untitled')}</div><div class="cell-sub">${target(ex)}${ex.alts?.length?` · ${esc([exName(ex,null),...ex.alts.map(a=>a.name)].join(', '))}`:''}</div></div>
+      <div class="cell-main"><div class="cell-title">${esc(ex.name||'Untitled')}</div><div class="cell-sub">${target(ex)}${ex.alts?.length?`<br>Versions: ${esc([exName(ex,null),...ex.alts.map(a=>a.name)].join(', '))}`:''}</div></div>
       ${editing?`<button class="mini" data-a="exup"${i?'':' disabled'} aria-label="Move up">${ic('up')}</button><button class="mini" data-a="exdown"${i<exs.length-1?'':' disabled'} aria-label="Move down">${ic('down')}</button>`:ic('chev','chev')}
     </div>`).join('')}
     <button class="cell action" data-a="exadd">${ic('plus')}Add exercise</button></div>
@@ -880,6 +963,7 @@ function renderHistory(){
   return frame({title:'Progress',sub:`${plural(ss.length,'workout')} logged`,body});
 }
 
+const COLORS=[['sunset','Sunset','#ff6a3d','#ff2d75'],['ocean','Ocean','#22d3ee','#3b6cf6'],['lime','Lime','#b5f23d','#22c55e'],['violet','Violet','#c084fc','#ec4899'],['gold','Gold','#fcc23c','#f97316']];
 function renderSettings(){
   return frame({title:'Settings',body:`
     <div class="section-title">Preferences</div><div class="group">
@@ -887,7 +971,9 @@ function renderSettings(){
         <div class="seg"><button data-a="units" data-u="lb" class="${S.units==='lb'?'on':''}">lb</button><button data-a="units" data-u="kg" class="${S.units==='kg'?'on':''}">kg</button></div></div></div>
     <div class="group" style="margin-top:12px">
       <div class="cell static"><div class="cell-main"><div class="cell-title">Appearance</div></div>
-        <div class="seg seg3">${[['system','System'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button data-a="theme" data-t="${k}" class="${(S.theme||'system')===k?'on':''}">${l}</button>`).join('')}</div></div></div>
+        <div class="seg seg3">${[['system','System'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button data-a="theme" data-t="${k}" class="${(S.theme||'system')===k?'on':''}">${l}</button>`).join('')}</div></div>
+      <div class="cell static"><div class="cell-main"><div class="cell-title">Color</div><div class="cell-sub">${esc(COLORS.find(c=>c[0]===(S.color||'sunset'))[1])}</div></div>
+        <div class="swatches" role="radiogroup" aria-label="Color theme">${COLORS.map(([k,l,a,b])=>`<button class="swatch${(S.color||'sunset')===k?' on':''}" role="radio" aria-checked="${(S.color||'sunset')===k}" aria-label="${l}" data-a="color" data-c="${k}" style="background:linear-gradient(135deg,${a},${b})"></button>`).join('')}</div></div></div>
     <div class="section-title">Progress</div><div class="group">
       <div class="cell static"><div class="cell-main"><div class="cell-title">Tracking since</div></div><span class="cell-value">${S.statsFrom?fmtMed(S.statsFrom):'All workouts'}</span></div>
       <button class="cell action" data-a="statsreset">Start fresh today</button>${S.statsFrom?`<button class="cell action" data-a="statsall">Include all workouts</button>`:''}</div>
@@ -1340,6 +1426,7 @@ document.addEventListener('click',async e=>{
     case 'bwdel':S.weights=S.weights.filter(x=>x.id!==b.closest('[data-bw]').dataset.bw);openWeights();break;
     case 'units':S.units=b.dataset.u;break;
     case 'theme':S.theme=b.dataset.t;applyTheme();break;
+    case 'color':S.color=b.dataset.c;applyTheme();break;
     case 'signin':
       if(!window.cloud){await ask({title:'Can\'t connect',msg:'Check your internet connection and try again.',cancel:null});return}
       try{await cloud.signIn()}catch(e){if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')await ask({title:'Sign in failed',msg:authMsg(e),cancel:null})}
